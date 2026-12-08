@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f5f6f8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121316" media="(prefers-color-scheme: dark)">
+<title>Kharcha – Expense Tracker</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{
+  color-scheme: light dark;
+  --bg:#f5f6f8; --card:#ffffff; --line:#e3e5ea; --text:#191919; --muted:#666666;
+  --accent:#257de0; --accent-ink:#ffffff; --soft:#e9f1fc; --track:#eef0f3; --warn:#b45309; --danger:#c62828;
+  --s1:#257de0; --s2:#f47230; --s3:#00b894; --s4:#f2a600; --s5:#ee7fac; --s6:#008a17; --s7:#6a4ce2; --s8:#ec4647; --s9:#8d6e63; --s10:#5c6f82; --s11:#b0489e; --s12:#7cb342; --s0:#9aa0aa;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#121316; --card:#1c1d21; --line:#2d2f36; --text:#efefef; --muted:#9c9c9c;
+    --accent:#338ced; --accent-ink:#ffffff; --soft:#1d2c40; --track:#26282e; --warn:#f0a44b; --danger:#ef6b6b;
+    --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05; --s5:#e24d8b; --s6:#0aac23; --s7:#9887ef; --s8:#eb6263; --s9:#a1887f; --s10:#78909c; --s11:#c966b8; --s12:#8bc34a; --s0:#6f7480;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);
+  -webkit-tap-highlight-color:transparent;overscroll-behavior-y:contain}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+.app{display:flex;flex-direction:column;min-height:100%;max-width:1100px;margin:0 auto;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+header{display:flex;align-items:center;gap:8px;padding:12px 14px 8px}
+header h1{font-size:20px;margin:0;flex:1;letter-spacing:-.01em}
+.pill{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;font-size:13px;color:var(--muted);
+  max-width:38vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.icon-btn{border:1px solid var(--line);background:var(--card);border-radius:999px;width:38px;height:38px;font-size:17px;line-height:1}
+main{flex:1;display:grid;grid-template-columns:1fr;gap:14px;padding:6px 14px 96px;align-items:start}
+.pane{display:none;min-width:0}
+.pane.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:14px}
+.card h2{font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin:0 0 10px}
+.amount-row{display:flex;align-items:center;gap:6px;border-bottom:2px solid var(--line);padding-bottom:4px;margin-bottom:12px}
+.amount-row:focus-within{border-color:var(--accent)}
+.amount-row span{font-size:28px;color:var(--muted)}
+#amt{border:0;outline:0;background:none;font-size:34px;font-weight:650;width:100%;min-width:0;padding:0}
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-bottom:12px}
+.chip{border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:8px 6px;font-size:13px;text-align:center;
+  display:flex;flex-direction:column;gap:2px;align-items:center;min-height:54px;justify-content:center;overflow-wrap:anywhere}
+.chip b{font-size:18px;font-weight:400}
+.chip[aria-pressed="true"]{border-color:var(--accent);background:var(--soft);box-shadow:inset 0 0 0 1px var(--accent)}
+.row{display:flex;gap:8px;margin-bottom:12px}
+.field{flex:1;min-width:0;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:11px 12px;outline:0;width:100%}
+.field:focus{border-color:var(--accent)}
+.btn{border:0;border-radius:12px;padding:12px 16px;font-weight:600;background:var(--accent);color:var(--accent-ink)}
+.btn.ghost{background:none;border:1px solid var(--line);color:var(--text);font-weight:500}
+.btn.danger{background:none;border:1px solid var(--line);color:var(--danger);font-weight:500}
+.btn.block{width:100%}
+.btn.sm{padding:8px 12px;font-size:14px}
+.day-head{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin:14px 0 4px}
+.day-head:first-child{margin-top:0}
+.item{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;border-bottom:1px solid var(--line);padding:10px 0;text-align:left}
+.item:last-child{border-bottom:0}
+.item .em{width:36px;height:36px;border-radius:10px;background:var(--bg);display:grid;place-items:center;font-size:18px;flex:none}
+.item .mid{flex:1;min-width:0}
+.item .mid div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .mid small{color:var(--muted);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .amt{font-weight:600;font-variant-numeric:tabular-nums;flex:none}
+.empty{color:var(--muted);text-align:center;padding:18px 0;font-size:14px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);background:var(--track);border-radius:12px;padding:3px;margin-bottom:14px}
+.seg button{border:0;background:none;border-radius:9px;padding:9px 4px;font-size:14px;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--card);color:var(--text);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.hero{font-size:38px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.1}
+.sub{color:var(--muted);font-size:14px;margin-top:4px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.stat{background:var(--bg);border-radius:12px;padding:10px 12px}
+.stat small{color:var(--muted);display:block;font-size:12px}
+.stat b{font-variant-numeric:tabular-nums}
+.bucket{width:100%;background:none;border:0;padding:8px 0;text-align:left;display:block}
+.bucket .top{display:flex;justify-content:space-between;gap:8px;font-size:15px}
+.bucket .top span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bucket .top b{font-variant-numeric:tabular-nums;flex:none}
+.bucket .bar{height:8px;background:var(--track);border-radius:4px;margin:6px 0 3px;overflow:hidden}
+.bucket .bar i{display:block;height:100%;background:var(--accent);border-radius:0 4px 4px 0;min-width:2px}
+.bucket small{color:var(--muted);font-size:12px}
+.bucket small.over{color:var(--warn)}
+.cols{display:flex;align-items:flex-end;gap:2px;height:130px;border-bottom:1px solid var(--line)}
+.col{flex:1;height:100%;display:flex;align-items:flex-end;background:none;border:0;padding:0;min-width:0}
+.col i{display:block;width:100%;background:var(--accent);border-radius:4px 4px 0 0;opacity:.55}
+.col.sel i,.col:hover i{opacity:1}
+.xlab{display:flex;gap:2px;margin-top:4px}
+.xlab span{flex:1 1 0;width:0;display:flex;justify-content:center;font-size:10px;color:var(--muted);white-space:nowrap}
+.cap{font-size:13px;color:var(--muted);margin-bottom:8px;min-height:18px}
+nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:1fr 1fr;background:var(--card);border-top:1px solid var(--line);
+  padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav button{border:0;background:none;padding:10px 0 12px;font-size:12px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button b{font-size:20px;font-weight:400}
+nav button[aria-pressed="true"]{color:var(--accent);font-weight:600}
+dialog{border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--text);padding:0;width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 40px)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+.dlg-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--card);z-index:1}
+.dlg-head h3{margin:0;font-size:17px}
+.dlg-body{padding:16px}
+.dlg-body h4{margin:18px 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.dlg-body h4:first-child{margin-top:0}
+.dlg-body p{font-size:14px;color:var(--muted);margin:6px 0 10px}
+.catrow{display:grid;grid-template-columns:48px 1fr 92px 38px;gap:6px;margin-bottom:6px}
+.catrow .field{padding:9px 8px}
+.catrow .x{border:1px solid var(--line);background:none;border-radius:12px;color:var(--danger)}
+label.tog{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+label.tog input{width:20px;height:20px}
+.times{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.times label{font-size:13px;color:var(--muted)}
+.wrap{display:flex;flex-wrap:wrap;gap:8px}
+#toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--text);color:var(--bg);
+  padding:9px 16px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20;max-width:90vw;text-align:center}
+#toast.on{opacity:1}
+/* graphics */
+.hero-card{background:linear-gradient(135deg,#1c63c4 0%,#5a41cf 100%);border:0;color:#fff;position:relative;overflow:hidden}
+.hero-card::after{content:"₹";position:absolute;right:-14px;top:-46px;font-size:190px;font-weight:800;color:rgba(255,255,255,.08);pointer-events:none}
+.hero-card h2,.hero-card .sub{color:rgba(255,255,255,.88)}
+.hero-card .stat{background:rgba(255,255,255,.16)}
+.hero-card .stat small{color:rgba(255,255,255,.85)}
+.chip b{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 18%,transparent)}
+.chip[aria-pressed="true"]{border-color:var(--c);background:color-mix(in srgb,var(--c) 12%,var(--card));box-shadow:inset 0 0 0 1px var(--c);transform:scale(1.03)}
+.chip{transition:transform .15s}
+.chip:active,.btn:active,.seg button:active{transform:scale(.96)}
+.item .em{background:color-mix(in srgb,var(--c) 18%,transparent)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;background:var(--c)}
+.bucket .bar i{background:var(--c);transform-origin:left;animation:growx .5s ease-out}
+.bucket{border-radius:10px;transition:background .15s}
+.bucket.sel{background:var(--soft);padding-left:8px;padding-right:8px}
+.col i{background:linear-gradient(180deg,var(--accent),color-mix(in srgb,var(--accent) 60%,#6a4ce2));transform-origin:bottom;animation:growy .5s ease-out}
+.col.today i{opacity:.8}
+@keyframes growx{from{transform:scaleX(0)}}
+@keyframes growy{from{transform:scaleY(0)}}
+.donut{position:relative;width:min(230px,68%);margin:2px auto 12px}
+.donut svg{display:block;width:100%;transform:rotate(-90deg)}
+.donut circle{fill:none;stroke-width:5.5;cursor:pointer;transition:stroke-width .2s,opacity .2s;animation:spin .7s ease-out}
+.donut.has-sel circle{opacity:.3}
+.donut.has-sel circle.sel{opacity:1;stroke-width:7.5}
+@keyframes spin{from{stroke-dasharray:0 100}}
+.donut .center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;pointer-events:none;padding:0 22%}
+.donut .center b{font-size:20px;font-variant-numeric:tabular-nums;line-height:1.15}
+.donut .center small{color:var(--muted);font-size:12px;overflow-wrap:anywhere}
+.streak{display:flex;align-items:center;gap:12px}
+.flame{font-size:42px;line-height:1;filter:drop-shadow(0 2px 6px rgba(244,114,48,.45));animation:flick 1.8s ease-in-out infinite}
+.flame.off{filter:grayscale(1);opacity:.45;animation:none}
+@keyframes flick{50%{transform:scale(1.08) rotate(-3deg)}}
+.streak .n{font-size:22px;font-weight:700;line-height:1.15}
+.streak small{color:var(--muted)}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:12px 0 10px}
+.week div{text-align:center;font-size:11px;color:var(--muted)}
+.week i{display:grid;place-items:center;height:30px;border-radius:10px;background:var(--track);font-style:normal;font-size:14px;margin-bottom:3px;color:var(--muted)}
+.week .ok i{background:linear-gradient(135deg,#f2a600,#f47230);color:#fff}
+.week .now i{box-shadow:0 0 0 2px var(--accent)}
+.goal{height:6px;border-radius:3px;background:var(--track);overflow:hidden;margin:4px 0}
+.goal i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#f2a600,#f47230);transition:width .5s}
+.badges{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.badges span{font-size:12px;border:1px solid var(--line);border-radius:999px;padding:3px 9px;color:var(--muted)}
+.badges span.got{border-color:#f2a600;color:var(--text);background:color-mix(in srgb,#f2a600 14%,transparent)}
+#streakPill{flex:none;color:var(--text);font-weight:600}
+.confetti{position:fixed;top:-20px;font-size:20px;z-index:30;pointer-events:none;animation:fall 1.8s ease-in forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(540deg);opacity:.6}}
+.pop{animation:pop .35s ease-out}
+@keyframes pop{40%{transform:scale(1.06)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* Unfolded (book) layout: both panes side by side */
+@media (min-width:600px){
+  main{grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding-bottom:24px;gap:16px}
+  .pane{display:block}
+  nav{display:none}
+  #syncPill{max-width:none}
+  #toast{bottom:24px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>Kharcha</h1>
+    <button class="pill" id="streakPill" aria-label="Streak">🔥 0</button>
+    <button class="pill" id="syncPill" title="Google Drive sync">☁ Set up sync</button>
+    <button class="icon-btn" id="openSettings" aria-label="Settings">⚙</button>
+  </header>
+
+  <main>
+    <section class="pane on" id="paneAdd">
+      <form class="card" id="form" autocomplete="off">
+        <h2 id="formTitle">Add expense</h2>
+        <div class="amount-row"><span>₹</span><input id="amt" inputmode="decimal" placeholder="0" aria-label="Amount" required></div>
+        <div class="chips" id="chips"></div>
+        <div class="row">
+          <input class="field" id="note" placeholder="Note (optional)" maxlength="80">
+        </div>
+        <div class="row">
+          <input class="field" id="date" type="date" aria-label="Date" required>
+          <button class="btn" id="saveBtn" type="submit">Save</button>
+        </div>
+        <div class="row" id="editRow" hidden style="margin-bottom:0">
+          <button class="btn ghost block" type="button" id="cancelEdit">Cancel</button>
+          <button class="btn danger block" type="button" id="delBtn">Delete</button>
+        </div>
+      </form>
+      <div class="card" id="streakCard">
+        <h2>Logging streak</h2>
+        <div class="streak"><span class="flame" id="flame">🔥</span>
+          <div style="flex:1;min-width:0"><div class="n" id="stN"></div><small id="stSub"></small></div>
+          <button class="btn ghost sm" id="noSpend" hidden>No spend today</button>
+        </div>
+        <div class="week" id="week"></div>
+        <small id="goalLbl" style="color:var(--muted)"></small>
+        <div class="goal"><i id="goalBar"></i></div>
+        <div class="badges" id="badges"></div>
+      </div>
+      <div class="card">
+        <h2>Recent</h2>
+        <div id="list"></div>
+        <button class="btn ghost block sm" id="more" hidden style="margin-top:10px">Show older</button>
+      </div>
+    </section>
+
+    <section class="pane" id="paneDash">
+      <div class="seg" id="seg" role="group" aria-label="Period">
+        <button data-p="week">This week</button>
+        <button data-p="month">This month</button>
+        <button data-p="last7">Last 7 days</button>
+      </div>
+      <div class="card hero-card">
+        <h2 id="rangeLbl"></h2>
+        <div class="hero" id="total"></div>
+        <div class="sub" id="delta"></div>
+        <div class="stats">
+          <div class="stat"><small>Average per day</small><b id="avg"></b></div>
+          <div class="stat"><small>Entries</small><b id="count"></b></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>By bucket</h2>
+        <div class="donut" id="donut" hidden><svg viewBox="0 0 42 42" id="donutSvg"></svg><div class="center" id="donutC"></div></div>
+        <div id="buckets"></div>
+      </div>
+      <div class="card">
+        <h2>Day by day</h2>
+        <div class="cap" id="cap"></div>
+        <div class="cols" id="cols"></div>
+        <div class="xlab" id="xlab"></div>
+      </div>
+    </section>
+  </main>
+
+  <nav id="nav">
+    <button data-t="paneAdd" aria-pressed="true"><b>➕</b>Expenses</button>
+    <button data-t="paneDash" aria-pressed="false"><b>📊</b>Dashboard</button>
+  </nav>
+</div>
+
+<dialog id="settings">
+  <div class="dlg-head"><h3>Settings</h3><button class="icon-btn" data-close aria-label="Close">✕</button></div>
+  <div class="dlg-body">
+    <h4>Buckets (categories)</h4>
+    <p>Icon, name and an optional monthly budget for each bucket.</p>
+    <div id="catList"></div>
+    <button class="btn ghost sm" id="addCat">＋ Add bucket</button>
+
+    <h4>Daily reminders</h4>
+    <label class="tog"><input type="checkbox" id="remOn"> Prompt me at start and end of day</label>
+    <div class="times">
+      <label>Start of day<input class="field" type="time" id="tMorning"></label>
+      <label>End of day<input class="field" type="time" id="tEvening"></label>
+    </div>
+    <p>The app asks when you open it after these times. For a nudge on the phone even when the app is closed, add the two repeating reminders to Google Calendar:</p>
+    <div class="wrap">
+      <a class="btn ghost sm" id="calM" target="_blank" rel="noopener">＋ Morning reminder</a>
+      <a class="btn ghost sm" id="calE" target="_blank" rel="noopener">＋ Evening reminder</a>
+      <button class="btn ghost sm" id="notifBtn">Allow notifications</button>
+    </div>
+
+    <h4>Google Drive sync</h4>
+    <p>Data is saved to a file named <b>kharcha-data.json</b> in your Google Drive. Paste your Google OAuth Client ID (see README) and connect.</p>
+    <input class="field" id="clientId" placeholder="xxxxxxxx.apps.googleusercontent.com" style="margin-bottom:8px">
+    <div class="wrap">
+      <button class="btn sm" id="syncNow">Connect &amp; sync</button>
+      <span class="sub" id="syncInfo" style="align-self:center;margin:0"></span>
+    </div>
+
+    <h4>Data</h4>
+    <div class="wrap">
+      <button class="btn ghost sm" id="csvBtn">Export CSV</button>
+      <button class="btn ghost sm" id="jsonBtn">Backup (JSON)</button>
+      <label class="btn ghost sm" style="cursor:pointer">Restore<input type="file" id="restore" accept="application/json" hidden></label>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="prompt">
+  <div class="dlg-body">
+    <h3 id="pTitle" style="margin:0 0 6px"></h3>
+    <p id="pText"></p>
+    <div class="row" style="margin:14px 0 0">
+      <button class="btn ghost block" id="pDone">All logged</button>
+      <button class="btn block" id="pAdd">Add expense</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="drill">
+  <div class="dlg-head"><h3 id="drTitle"></h3><button class="icon-btn" data-close aria-label="Close">✕</button></div>
+  <div class="dlg-body" id="drBody"></div>
+</dialog>
+
+<div id="toast" role="status"></div>
+
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const LS = 'kharcha.v1', FILE = 'kharcha-data.json', SCOPE = 'https://www.googleapis.com/auth/drive.file';
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const inr = n => '₹' + Math.round(n).toLocaleString('en-IN');
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const parse = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const today = () => ymd(new Date());
+const fmtDay = (s, o) => parse(s).toLocaleDateString('en-IN', o || { weekday: 'short', day: 'numeric', month: 'short' });
+
+const DEFAULT_CATS = [
+  ['groceries', '🛒', 'Groceries'], ['food', '🍽️', 'Food & dining'], ['fuel', '⛽', 'Fuel'],
+  ['car', '🚗', 'Car care'], ['help', '🧹', 'Maid & house'], ['bills', '💡', 'Bills & recharge'],
+  ['travel', '✈️', 'Travel home'], ['commute', '🚕', 'Cabs & tolls'], ['shopping', '🛍️', 'Shopping'],
+  ['fun', '🎬', 'Entertainment'], ['care', '💈', 'Personal care'], ['other', '📦', 'Other'],
+];
+
+/* ---------- state ---------- */
+let db = load();
+let ui = { cat: null, editing: null, period: localStorage.getItem('kharcha.period') || 'month', limit: 40, selDay: null };
+
+function load() {
+  let d = null;
+  try { d = JSON.parse(localStorage.getItem(LS)); } catch (e) {}
+  if (!d || !Array.isArray(d.expenses)) {
+    d = { expenses: [], cats: DEFAULT_CATS.map(([id, emoji, name]) => ({ id, emoji, name, budget: 0, ts: 0 })) };
+  }
+  if (!Array.isArray(d.checks)) d.checks = [];
+  d.settings = Object.assign({ remind: true, morning: '08:30', evening: '21:30', clientId: '', lastSync: 0 }, d.settings);
+  return d;
+}
+function persist(changed = true) {
+  localStorage.setItem(LS, JSON.stringify(db));
+  if (changed) { localStorage.setItem('kharcha.dirty', '1'); queueSync(); }
+}
+const liveExp = () => db.expenses.filter(e => !e.del);
+const liveCats = () => db.cats.filter(c => !c.del);
+const cat = id => db.cats.find(c => c.id === id) || { emoji: '📦', name: 'Other' };
+// each bucket keeps one colour for good (by its position in the bucket list)
+const colorOf = id => { const i = db.cats.findIndex(c => c.id === id); return i < 0 ? 'var(--s0)' : `var(--s${i % 12 + 1})`; };
+
+/* ---------- add / edit ---------- */
+function renderChips() {
+  if (!ui.cat || !liveCats().some(c => c.id === ui.cat)) ui.cat = liveCats()[0]?.id || null;
+  $('#chips').innerHTML = liveCats().map(c =>
+    `<button type="button" class="chip" style="--c:${colorOf(c.id)}" data-id="${esc(c.id)}" aria-pressed="${c.id === ui.cat}"><b>${esc(c.emoji)}</b>${esc(c.name)}</button>`).join('');
+}
+$('#chips').onclick = e => { const b = e.target.closest('.chip'); if (!b) return; ui.cat = b.dataset.id; renderChips(); };
+
+function resetForm(date) {
+  ui.editing = null;
+  $('#form').reset(); $('#date').value = date || today();
+  $('#formTitle').textContent = 'Add expense'; $('#saveBtn').textContent = 'Save'; $('#editRow').hidden = true;
+}
+$('#form').onsubmit = e => {
+  e.preventDefault();
+  const amt = parseFloat($('#amt').value.replace(/,/g, ''));
+  if (!(amt > 0)) { toast('Enter an amount'); $('#amt').focus(); return; }
+  if (!ui.cat) { toast('Add a bucket first'); return; }
+  const rec = { amt: Math.round(amt * 100) / 100, cat: ui.cat, note: $('#note').value.trim(), date: $('#date').value || today(), ts: Date.now() };
+  if (ui.editing) Object.assign(db.expenses.find(x => x.id === ui.editing), rec);
+  else db.expenses.push({ id: uid(), ...rec });
+  const keepDate = rec.date === today() ? null : rec.date;
+  toast(ui.editing ? 'Updated' : `Saved ${inr(rec.amt)} · ${cat(rec.cat).name}`);
+  navigator.vibrate?.(15);
+  persist(); resetForm(ui.editing ? null : keepDate); renderAll(); celebrate();
+  $('#form').classList.remove('pop'); void $('#form').offsetWidth; $('#form').classList.add('pop');
+};
+function startEdit(id) {
+  const x = db.expenses.find(e => e.id === id); if (!x) return;
+  ui.editing = id; ui.cat = x.cat;
+  $('#amt').value = x.amt; $('#note').value = x.note || ''; $('#date').value = x.date;
+  $('#formTitle').textContent = 'Edit expense'; $('#saveBtn').textContent = 'Update'; $('#editRow').hidden = false;
+  renderChips(); showTab('paneAdd'); window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+$('#cancelEdit').onclick = () => { resetForm(); renderChips(); };
+$('#delBtn').onclick = () => {
+  const x = db.expenses.find(e => e.id === ui.editing); if (!x) return;
+  x.del = true; x.ts = Date.now();
+  persist(); resetForm(); renderAll(); toast('Deleted');
+};
+
+function itemHTML(x) {
+  const c = cat(x.cat);
+  return `<button class="item" style="--c:${colorOf(x.cat)}" data-id="${esc(x.id)}"><span class="em">${esc(c.emoji)}</span>
+    <span class="mid"><div>${esc(x.note || c.name)}</div><small>${esc(x.note ? c.name : '')}</small></span>
+    <span class="amt">${inr(x.amt)}</span></button>`;
+}
+function groupedHTML(rows) {
+  let html = '', cur = '';
+  const sums = {}; rows.forEach(x => sums[x.date] = (sums[x.date] || 0) + x.amt);
+  for (const x of rows) {
+    if (x.date !== cur) {
+      cur = x.date;
+      const lbl = cur === today() ? 'Today' : cur === ymd(addDays(new Date(), -1)) ? 'Yesterday' : fmtDay(cur);
+      html += `<div class="day-head"><span>${lbl}</span><span>${inr(sums[cur])}</span></div>`;
+    }
+    html += itemHTML(x);
+  }
+  return html;
+}
+function renderList() {
+  const all = liveExp().sort((a, b) => b.date.localeCompare(a.date) || b.ts - a.ts);
+  $('#list').innerHTML = all.length ? groupedHTML(all.slice(0, ui.limit)) : '<div class="empty">No expenses yet. Add your first one above.</div>';
+  $('#more').hidden = all.length <= ui.limit;
+}
+$('#more').onclick = () => { ui.limit += 60; renderList(); };
+document.addEventListener('click', e => {
+  const it = e.target.closest('.item'); if (it) { $('#drill').close(); startEdit(it.dataset.id); }
+  const c = e.target.closest('[data-close]'); if (c) c.closest('dialog').close();
+});
+
+/* ---------- dashboard ---------- */
+function range(p) {
+  const t = parse(today());
+  if (p === 'week') {
+    const s = addDays(t, -((t.getDay() + 6) % 7));
+    return { s, e: addDays(s, 6), ps: addDays(s, -7), pe: addDays(s, -1), prev: 'last week' };
+  }
+  if (p === 'month') {
+    const s = new Date(t.getFullYear(), t.getMonth(), 1), e = new Date(t.getFullYear(), t.getMonth() + 1, 0);
+    const ps = new Date(t.getFullYear(), t.getMonth() - 1, 1);
+    // compare with the same number of days of last month, so a part-month is like for like
+    const pe = new Date(t.getFullYear(), t.getMonth() - 1, Math.min(t.getDate(), new Date(t.getFullYear(), t.getMonth(), 0).getDate()));
+    return { s, e, ps, pe, prev: 'same days last month' };
+  }
+  return { s: addDays(t, -6), e: t, ps: addDays(t, -13), pe: addDays(t, -7), prev: 'previous 7 days' };
+}
+function renderDash() {
+  const p = ui.period, r = range(p), t = today();
+  [...$('#seg').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.p === p));
+  const S = ymd(r.s), E = ymd(r.e), PS = ymd(r.ps), PE = ymd(r.pe);
+  const upto = E < t ? E : t;
+  const rows = liveExp().filter(x => x.date >= S && x.date <= E);
+  const cmpRows = p === 'week' ? rows.filter(x => x.date <= t) : rows;
+  const total = rows.reduce((a, x) => a + x.amt, 0);
+  // week: compare elapsed days against the same weekdays last week
+  const pEnd = p === 'week' ? ymd(addDays(r.ps, Math.round((parse(upto) - r.s) / 864e5))) : PE;
+  const prev = liveExp().filter(x => x.date >= PS && x.date <= pEnd).reduce((a, x) => a + x.amt, 0);
+  const cur = cmpRows.filter(x => x.date <= t).reduce((a, x) => a + x.amt, 0);
+  const elapsed = Math.round((parse(upto) - r.s) / 864e5) + 1;
+  const o = { day: 'numeric', month: 'short' };
+  $('#rangeLbl').textContent = fmtDay(S, o) + ' – ' + fmtDay(E, o);
+  countUp($('#total'), total);
+  const prevLbl = p === 'week' ? 'same days last week' : r.prev;
+  $('#delta').textContent = prev > 0
+    ? (cur === prev ? `Same as ${prevLbl}` : `${cur > prev ? '▲' : '▼'} ${inr(Math.abs(cur - prev))} (${Math.round(Math.abs(cur - prev) / prev * 100)}%) ${cur > prev ? 'more' : 'less'} than ${prevLbl} (${inr(prev)})`)
+    : `Nothing logged in ${prevLbl}`;
+  $('#avg').textContent = inr(total / elapsed);
+  $('#count').textContent = rows.length;
+
+  // buckets
+  const by = {}; rows.forEach(x => by[x.cat] = (by[x.cat] || 0) + x.amt);
+  const list = Object.entries(by).sort((a, b) => b[1] - a[1]);
+  const max = list[0]?.[1] || 1;
+  $('#buckets').innerHTML = list.length ? list.map(([id, v]) => {
+    const c = cat(id); let foot = `${Math.round(v / total * 100)}% of spend`, over = false;
+    if (p === 'month' && c.budget > 0) {
+      over = v > c.budget;
+      foot += over ? ` · ⚠ over budget by ${inr(v - c.budget)}` : ` · ${inr(c.budget - v)} left of ${inr(c.budget)} budget`;
+    }
+    return `<button class="bucket" style="--c:${colorOf(id)}" data-cat="${esc(id)}"><div class="top"><span><i class="dot"></i>${esc(c.emoji)} ${esc(c.name)}</span><b>${inr(v)}</b></div>
+      <div class="bar"><i style="width:${(v / max * 100).toFixed(1)}%"></i></div><small class="${over ? 'over' : ''}">${foot}</small></button>`;
+  }).join('') : '<div class="empty">No spends in this period.</div>';
+
+  // donut: top 5 buckets + everything else
+  const segs = list.slice(0, 5).map(([id, v]) => ({ id, v, col: colorOf(id), name: cat(id).emoji + ' ' + cat(id).name }));
+  const rest = list.slice(5).reduce((a, x) => a + x[1], 0);
+  if (rest > 0) segs.push({ id: '', v: rest, col: 'var(--s0)', name: `${list.length - 5} other buckets` });
+  ui.segs = segs; ui.dTotal = total; ui.nBuckets = list.length;
+  if (!segs.some(s => s.id === ui.selCat)) ui.selCat = null;
+  $('#donut').hidden = !segs.length;
+  let off = 0;
+  $('#donutSvg').innerHTML = segs.map(s => {
+    const len = s.v / total * 100, gap = segs.length > 1 ? 0.7 : 0;
+    const h = `<circle cx="21" cy="21" r="15.915" data-cat="${esc(s.id)}" style="stroke:${s.col}" stroke-dasharray="${Math.max(0.4, len - gap).toFixed(2)} 100" stroke-dashoffset="${(-off).toFixed(2)}"><title>${esc(s.name)}: ${inr(s.v)}</title></circle>`;
+    off += len; return h;
+  }).join('');
+  paintSel();
+
+  // day by day
+  const days = []; for (let d = new Date(r.s); d <= r.e; d = addDays(d, 1)) days.push(ymd(d));
+  const dsum = {}; rows.forEach(x => dsum[x.date] = (dsum[x.date] || 0) + x.amt);
+  const dmax = Math.max(1, ...Object.values(dsum));
+  if (!days.includes(ui.selDay)) ui.selDay = null;
+  $('#cols').innerHTML = days.map(d => {
+    const v = dsum[d] || 0;
+    return `<button class="col ${d === ui.selDay ? 'sel' : ''} ${d === t ? 'today' : ''}" data-d="${d}" title="${fmtDay(d)}: ${inr(v)}" aria-label="${fmtDay(d)}: ${inr(v)}"><i style="height:${v ? Math.max(3, v / dmax * 100) : 0}%"></i></button>`;
+  }).join('');
+  const n = days.length;
+  $('#xlab').innerHTML = days.map((d, i) => {
+    const dt = parse(d);
+    const show = n <= 7 ? dt.toLocaleDateString('en-IN', { weekday: 'short' }) : (dt.getDate() === 1 || dt.getDate() % 5 === 0 ? dt.getDate() : '');
+    return `<span>${show}</span>`;
+  }).join('');
+  const peak = Object.entries(dsum).sort((a, b) => b[1] - a[1])[0];
+  $('#cap').textContent = ui.selDay ? `${fmtDay(ui.selDay)}: ${inr(dsum[ui.selDay] || 0)}`
+    : peak ? `Highest: ${fmtDay(peak[0])} · ${inr(peak[1])}. Tap a bar to see a day.` : 'No spends in this period.';
+}
+$('#seg').onclick = e => { const b = e.target.closest('button'); if (!b) return; ui.period = b.dataset.p; ui.selDay = null; localStorage.setItem('kharcha.period', ui.period); renderDash(); };
+$('#cols').onclick = e => { const b = e.target.closest('.col'); if (!b) return; ui.selDay = ui.selDay === b.dataset.d ? null : b.dataset.d; renderDash(); };
+function paintSel() {
+  const s = (ui.segs || []).find(x => x.id === ui.selCat && ui.selCat !== null);
+  $('#donut').classList.toggle('has-sel', !!s);
+  $('#donutSvg').querySelectorAll('circle').forEach(c => c.classList.toggle('sel', !!s && c.dataset.cat === s.id));
+  document.querySelectorAll('#buckets .bucket').forEach(b => b.classList.toggle('sel', !!s && b.dataset.cat === s.id));
+  $('#donutC').innerHTML = s ? `<small>${esc(s.name)}</small><b>${inr(s.v)}</b><small>${Math.round(s.v / ui.dTotal * 100)}% of spend</small>`
+    : `<small>${ui.nBuckets} bucket${ui.nBuckets === 1 ? '' : 's'}</small><b>${inr(ui.dTotal || 0)}</b><small>tap a slice</small>`;
+}
+$('#donutSvg').onclick = e => { const c = e.target.closest('circle'); if (!c) return; ui.selCat = ui.selCat === c.dataset.cat ? null : c.dataset.cat; paintSel(); };
+function countUp(el, to) {
+  const from = el._v || 0; el._v = to;
+  if (from === to || matchMedia('(prefers-reduced-motion:reduce)').matches) return el.textContent = inr(to);
+  const t0 = performance.now();
+  (function step(now) {
+    const k = Math.min(1, (now - t0) / 500), e = 1 - Math.pow(1 - k, 3);
+    el.textContent = inr(from + (to - from) * e);
+    if (k < 1 && el._v === to) requestAnimationFrame(step);
+  })(t0);
+}
+
+/* ---------- streaks ---------- */
+const MILES = [3, 7, 14, 30, 50, 100, 200, 365];
+function streak() {
+  const done = new Set(liveExp().map(x => x.date)); db.checks.forEach(c => { if (!c.del) done.add(c.id); });
+  const t = today(); let d = new Date(), cur = 0;
+  if (!done.has(t)) d = addDays(d, -1);
+  let start = null;
+  while (done.has(ymd(d))) { cur++; start = ymd(d); d = addDays(d, -1); }
+  let best = 0, run = 0, prev = null;
+  [...done].sort().forEach(x => { run = prev && ymd(addDays(parse(prev), 1)) === x ? run + 1 : 1; best = Math.max(best, run); prev = x; });
+  return { cur, best, done, today: done.has(t), start };
+}
+function renderStreak() {
+  const s = streak(), t = today();
+  $('#streakPill').textContent = '🔥 ' + s.cur;
+  $('#flame').classList.toggle('off', !s.cur);
+  $('#stN').textContent = s.cur ? `${s.cur}-day streak` : 'Start your streak';
+  $('#stSub').textContent = s.cur ? (s.today ? `Today is done. Best so far: ${s.best} days` : `Log today to keep it going. Best: ${s.best} days`)
+    : 'Log an expense (or a no-spend day) each day';
+  $('#noSpend').hidden = s.today;
+  const mon = addDays(parse(t), -((parse(t).getDay() + 6) % 7));
+  $('#week').innerHTML = [...Array(7)].map((_, i) => {
+    const d = ymd(addDays(mon, i)), ok = s.done.has(d);
+    return `<div class="${ok ? 'ok' : ''} ${d === t ? 'now' : ''}"><i>${ok ? '✓' : d > t ? '' : '·'}</i>${'MTWTFSS'[i]}</div>`;
+  }).join('');
+  const next = MILES.find(m => m > s.cur) || s.cur, prevM = [...MILES].reverse().find(m => m <= s.cur) || 0;
+  $('#goalLbl').textContent = `Next milestone: ${next} days (${next - s.cur} to go)`;
+  $('#goalBar').style.width = Math.round((s.cur - prevM) / (next - prevM || 1) * 100) + '%';
+  $('#badges').innerHTML = MILES.slice(0, 6).map(m => `<span class="${s.best >= m ? 'got' : ''}">${s.best >= m ? '🏅' : '🔒'} ${m}d</span>`).join('');
+}
+function checkIn(date) {
+  const c = db.checks.find(x => x.id === date);
+  if (c) { c.del = false; c.ts = Date.now(); } else db.checks.push({ id: date, ts: Date.now() });
+  persist(); renderAll(); celebrate();
+}
+$('#noSpend').onclick = () => { checkIn(today()); toast('No-spend day logged'); };
+$('#streakPill').onclick = () => { showTab('paneAdd'); $('#streakCard').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+function celebrate() {
+  const s = streak(); if (!MILES.includes(s.cur)) return;
+  const key = s.cur + ':' + s.start; if (localStorage.getItem('kharcha.cele') === key) return;
+  localStorage.setItem('kharcha.cele', key);
+  toast(`🔥 ${s.cur}-day streak!`); navigator.vibrate?.([30, 40, 30]);
+  if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  for (let i = 0; i < 28; i++) {
+    const e = document.createElement('span'); e.className = 'confetti'; e.textContent = ['🎉', '🔥', '✨', '🪙'][i % 4];
+    e.style.left = Math.random() * 100 + 'vw'; e.style.animationDelay = Math.random() * .5 + 's';
+    document.body.append(e); setTimeout(() => e.remove(), 2600);
+  }
+}
+
+$('#buckets').onclick = e => {
+  const b = e.target.closest('.bucket'); if (!b) return;
+  const r = range(ui.period), S = ymd(r.s), E = ymd(r.e), c = cat(b.dataset.cat);
+  const rows = liveExp().filter(x => x.cat === b.dataset.cat && x.date >= S && x.date <= E).sort((a, b) => b.date.localeCompare(a.date) || b.ts - a.ts);
+  $('#drTitle').textContent = `${c.emoji} ${c.name}`;
+  $('#drBody').innerHTML = groupedHTML(rows);
+  $('#drill').showModal();
+};
+
+/* ---------- tabs ---------- */
+function showTab(id) {
+  document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === id));
+  [...$('#nav').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.t === id));
+}
+$('#nav').onclick = e => { const b = e.target.closest('button'); if (b) { showTab(b.dataset.t); window.scrollTo(0, 0); } };
+
+/* ---------- settings ---------- */
+function renderCatList() {
+  $('#catList').innerHTML = liveCats().map(c => `<div class="catrow" data-id="${esc(c.id)}">
+    <input class="field" data-k="emoji" value="${esc(c.emoji)}" maxlength="4" aria-label="Icon" style="text-align:center">
+    <input class="field" data-k="name" value="${esc(c.name)}" maxlength="24" aria-label="Name">
+    <input class="field" data-k="budget" value="${c.budget || ''}" inputmode="numeric" placeholder="Budget" aria-label="Monthly budget">
+    <button class="x" aria-label="Delete bucket">✕</button></div>`).join('');
+}
+$('#catList').onchange = e => {
+  const row = e.target.closest('.catrow'), c = db.cats.find(x => x.id === row.dataset.id), k = e.target.dataset.k;
+  if (k === 'budget') c.budget = Math.max(0, parseFloat(e.target.value) || 0);
+  else if (e.target.value.trim()) c[k] = e.target.value.trim();
+  c.ts = Date.now(); persist(); renderAll();
+};
+$('#catList').onclick = e => {
+  if (!e.target.closest('.x')) return;
+  const c = db.cats.find(x => x.id === e.target.closest('.catrow').dataset.id);
+  const used = liveExp().filter(x => x.cat === c.id).length;
+  if (liveCats().length <= 1) return toast('Keep at least one bucket');
+  if (!confirm(`Delete "${c.name}"?` + (used ? ` Its ${used} expense(s) stay in your records under this name.` : ''))) return;
+  c.del = true; c.ts = Date.now(); persist(); renderCatList(); renderAll();
+};
+$('#addCat').onclick = () => {
+  db.cats.push({ id: uid(), emoji: '🏷️', name: 'New bucket', budget: 0, ts: Date.now() });
+  persist(); renderCatList(); renderAll();
+  const inp = $('#catList').lastElementChild.querySelector('[data-k=name]'); inp.focus(); inp.select();
+};
+$('#openSettings').onclick = () => {
+  const s = db.settings;
+  renderCatList();
+  $('#remOn').checked = s.remind; $('#tMorning').value = s.morning; $('#tEvening').value = s.evening; $('#clientId').value = s.clientId;
+  calLinks(); syncUI();
+  $('#notifBtn').hidden = !('Notification' in window) || Notification.permission === 'granted';
+  $('#settings').showModal();
+};
+['remOn', 'tMorning', 'tEvening', 'clientId'].forEach(id => $('#' + id).onchange = () => {
+  const s = db.settings;
+  s.remind = $('#remOn').checked; s.morning = $('#tMorning').value || '08:30'; s.evening = $('#tEvening').value || '21:30';
+  s.clientId = $('#clientId').value.trim();
+  persist(false); calLinks(); syncUI(); armTimer();
+});
+function calLinks() {
+  const mk = (hhmm, text) => {
+    const [h, m] = hhmm.split(':').map(Number), d = new Date(); d.setHours(h, m, 0, 0);
+    if (d < new Date()) d.setDate(d.getDate() + 1);
+    const f = x => `${x.getFullYear()}${pad(x.getMonth() + 1)}${pad(x.getDate())}T${pad(x.getHours())}${pad(x.getMinutes())}00`;
+    const q = new URLSearchParams({ action: 'TEMPLATE', text, details: 'Open Kharcha: ' + location.href.split('#')[0],
+      dates: f(d) + '/' + f(new Date(+d + 5 * 6e4)), recur: 'RRULE:FREQ=DAILY', ctz: Intl.DateTimeFormat().resolvedOptions().timeZone });
+    return 'https://calendar.google.com/calendar/render?' + q;
+  };
+  $('#calM').href = mk(db.settings.morning, 'Kharcha: anything missed yesterday?');
+  $('#calE').href = mk(db.settings.evening, "Kharcha: log today's expenses");
+}
+$('#notifBtn').onclick = async () => {
+  const p = await Notification.requestPermission();
+  toast(p === 'granted' ? 'Notifications allowed' : 'Notifications not allowed');
+  $('#notifBtn').hidden = p === 'granted';
+};
+
+/* ---------- start / end of day prompts ---------- */
+let pMode = null, timer = null;
+const flags = () => { try { return JSON.parse(localStorage.getItem('kharcha.prompt')) || {}; } catch (e) { return {}; } };
+function duePrompt() {
+  const s = db.settings; if (!s.remind) return null;
+  const n = new Date(), now = pad(n.getHours()) + ':' + pad(n.getMinutes()), f = flags(), t = today();
+  if (now >= s.evening && f.e !== t) return 'e';
+  if (now >= s.morning && now < s.evening && f.m !== t) return 'm';
+  return null;
+}
+function checkPrompt() {
+  const mode = duePrompt();
+  if (!mode || document.querySelector('dialog[open]') || ui.editing) return;
+  const t = today(), y = ymd(addDays(new Date(), -1));
+  const sum = d => { const r = liveExp().filter(x => x.date === d); return [r.reduce((a, x) => a + x.amt, 0), r.length]; };
+  pMode = mode;
+  if (mode === 'e') {
+    const [v, c] = sum(t);
+    $('#pTitle').textContent = 'End of day check';
+    $('#pText').textContent = c ? `Today so far: ${inr(v)} across ${c} ${c > 1 ? 'entries' : 'entry'}. Anything left to log?` : 'Nothing logged today yet. Any spends to add?';
+  } else {
+    const [v, c] = sum(y);
+    $('#pTitle').textContent = 'Good morning';
+    $('#pText').textContent = c ? `Yesterday: ${inr(v)} across ${c} ${c > 1 ? 'entries' : 'entry'}. Anything missed?` : 'Nothing was logged yesterday. Any spends to add?';
+  }
+  $('#prompt').showModal();
+}
+function markPrompt() { const f = flags(); f[pMode] = today(); localStorage.setItem('kharcha.prompt', JSON.stringify(f)); }
+$('#pDone').onclick = () => {
+  markPrompt(); $('#prompt').close();
+  const d = pMode === 'm' ? ymd(addDays(new Date(), -1)) : today();
+  if (!streak().done.has(d)) checkIn(d);
+};
+$('#pAdd').onclick = () => {
+  markPrompt(); $('#prompt').close(); showTab('paneAdd');
+  resetForm(pMode === 'm' ? ymd(addDays(new Date(), -1)) : today()); renderChips(); $('#amt').focus();
+};
+$('#prompt').addEventListener('cancel', markPrompt);
+function armTimer() {
+  clearTimeout(timer);
+  const s = db.settings; if (!s.remind) return;
+  const now = new Date();
+  const next = [s.morning, s.evening].map(t => { const [h, m] = t.split(':').map(Number), d = new Date(); d.setHours(h, m, 5, 0); if (d <= now) d.setDate(d.getDate() + 1); return d; }).sort((a, b) => a - b)[0];
+  timer = setTimeout(async () => {
+    if (document.hidden && 'Notification' in window && Notification.permission === 'granted') {
+      const reg = await navigator.serviceWorker?.getRegistration();
+      const evening = duePrompt() === 'e';
+      reg?.showNotification('Kharcha', { body: evening ? "Log today's expenses" : 'Anything missed yesterday?', icon: 'icon-192.png', badge: 'icon-192.png', tag: 'kharcha-daily' });
+    } else checkPrompt();
+    armTimer();
+  }, Math.min(next - now, 2 ** 31 - 1));
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { renderAll(); checkPrompt(); queueSync(); } });
+
+/* ---------- Google Drive sync ---------- */
+let token = null, tokenExp = 0, syncing = false, syncT = null, gisP = null;
+try { const t = JSON.parse(sessionStorage.getItem('kharcha.tok')); if (t && t.exp > Date.now()) { token = t.token; tokenExp = t.exp; } } catch (e) {}
+const tokenOK = () => token && tokenExp > Date.now() + 30000;
+function loadGIS() {
+  return gisP ||= new Promise((res, rej) => {
+    const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client';
+    s.onload = res; s.onerror = () => { gisP = null; rej(new Error('offline')); }; document.head.append(s);
+  });
+}
+async function getToken() {
+  if (tokenOK()) return token;
+  await loadGIS();
+  return new Promise((res, rej) => {
+    const tc = google.accounts.oauth2.initTokenClient({
+      client_id: db.settings.clientId, scope: SCOPE,
+      callback: r => {
+        if (r.error) return rej(new Error(r.error_description || r.error));
+        token = r.access_token; tokenExp = Date.now() + (r.expires_in || 3600) * 1000;
+        sessionStorage.setItem('kharcha.tok', JSON.stringify({ token, exp: tokenExp })); res(token);
+      },
+      error_callback: e => rej(new Error(e.type === 'popup_failed_to_open' ? 'Popup blocked. Allow popups and retry.' : 'Sign-in cancelled')),
+    });
+    tc.requestAccessToken({ prompt: db.settings.lastSync ? '' : 'consent' });
+  });
+}
+async function gfetch(url, opt = {}) {
+  const r = await fetch(url, { ...opt, headers: { Authorization: 'Bearer ' + token, ...(opt.headers || {}) } });
+  if (r.status === 401) { token = null; sessionStorage.removeItem('kharcha.tok'); throw new Error('Session expired. Tap to sync again.'); }
+  if (!r.ok) throw new Error('Drive error ' + r.status);
+  return r;
+}
+function merge(a, b) {
+  const m = new Map();
+  for (const x of [...(a || []), ...(b || [])]) { const o = m.get(x.id); if (!o || (x.ts || 0) > (o.ts || 0)) m.set(x.id, x); }
+  return [...m.values()];
+}
+async function sync(interactive) {
+  if (syncing || !db.settings.clientId) return;
+  if (!interactive && !tokenOK()) return syncUI();
+  syncing = true; syncUI();
+  try {
+    await getToken();
+    const q = encodeURIComponent(`name='${FILE}' and trashed=false`);
+    const found = await (await gfetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id)&orderBy=modifiedTime desc`)).json();
+    let id = found.files?.[0]?.id;
+    if (id) {
+      const remote = await (await gfetch(`https://www.googleapis.com/drive/v3/files/${id}?alt=media`)).json();
+      db.expenses = merge(db.expenses, remote.expenses);
+      db.cats = merge(db.cats, remote.cats);
+      db.checks = merge(db.checks, remote.checks);
+    }
+    const body = JSON.stringify({ v: 1, saved: new Date().toISOString(), expenses: db.expenses, cats: db.cats, checks: db.checks });
+    if (id) await gfetch(`https://www.googleapis.com/upload/drive/v3/files/${id}?uploadType=media`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body });
+    else {
+      const bd = 'kh' + uid();
+      const mp = `--${bd}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({ name: FILE, mimeType: 'application/json' })}\r\n--${bd}\r\nContent-Type: application/json\r\n\r\n${body}\r\n--${bd}--`;
+      await gfetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart', { method: 'POST', headers: { 'Content-Type': 'multipart/related; boundary=' + bd }, body: mp });
+    }
+    db.settings.lastSync = Date.now(); localStorage.removeItem('kharcha.dirty'); ui.err = null;
+    persist(false); renderAll();
+    if (interactive) toast('Synced with Google Drive');
+  } catch (e) { ui.err = e.message; if (interactive) toast(e.message); }
+  syncing = false; syncUI();
+}
+function queueSync() { clearTimeout(syncT); syncT = setTimeout(() => sync(false), 1500); syncUI(); }
+function syncUI() {
+  const s = db.settings, dirty = localStorage.getItem('kharcha.dirty');
+  const when = s.lastSync ? new Date(s.lastSync).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+  let t;
+  if (!s.clientId) t = '☁ Set up sync';
+  else if (syncing) t = '☁ Syncing…';
+  else if (ui.err && !tokenOK()) t = '☁ Tap to sync';
+  else if (!tokenOK()) t = dirty || !s.lastSync ? '☁ Tap to sync' : '☁ Synced ' + when;
+  else t = dirty ? '☁ Syncing…' : '☁ Synced ' + when;
+  $('#syncPill').textContent = t;
+  $('#syncInfo').textContent = ui.err ? ui.err : when ? 'Last synced ' + when : '';
+  $('#syncNow').textContent = s.lastSync ? 'Sync now' : 'Connect & sync';
+}
+$('#syncPill').onclick = () => db.settings.clientId ? sync(true) : $('#openSettings').click();
+$('#syncNow').onclick = () => db.settings.clientId ? sync(true) : toast('Paste your Google Client ID first');
+
+/* ---------- export / restore ---------- */
+function download(name, text, type) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+$('#csvBtn').onclick = () => {
+  const q = s => '"' + String(s ?? '').replace(/"/g, '""') + '"';
+  const rows = liveExp().sort((a, b) => a.date.localeCompare(b.date)).map(x => [x.date, q(cat(x.cat).name), x.amt, q(x.note)].join(','));
+  download(`kharcha-${today()}.csv`, '﻿Date,Bucket,Amount,Note\n' + rows.join('\n'), 'text/csv');
+};
+$('#jsonBtn').onclick = () => download(`kharcha-backup-${today()}.json`, JSON.stringify({ v: 1, expenses: db.expenses, cats: db.cats, checks: db.checks }), 'application/json');
+$('#restore').onchange = async e => {
+  try {
+    const d = JSON.parse(await e.target.files[0].text());
+    if (!Array.isArray(d.expenses)) throw 0;
+    db.expenses = merge(db.expenses, d.expenses); db.cats = merge(db.cats, d.cats); db.checks = merge(db.checks, d.checks);
+    persist(); renderCatList(); renderAll(); toast('Backup merged in');
+  } catch (err) { toast('Not a Kharcha backup file'); }
+  e.target.value = '';
+};
+
+/* ---------- misc ---------- */
+let toastT;
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); }
+function renderAll() { renderChips(); renderList(); renderDash(); renderStreak(); syncUI(); }
+
+resetForm(); renderAll(); armTimer();
+setTimeout(checkPrompt, 600);
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
